@@ -92,6 +92,21 @@ export interface PlayAudioOptions {
   targetPlayer?: string;
 }
 
+export interface PlayStreamStopParams {
+  altText?: string;
+  overrideTurnId?: string;
+}
+
+export interface PlayStreamHandle {
+  readonly streamId: string;
+  /** Parameters for the playStream.stop sent when the stream ends. */
+  setStopParams(params: PlayStreamStopParams): void;
+}
+
+export interface RecognitionOptions {
+  overrideTurnId?: string;
+}
+
 export interface ProtocolMessage extends PlayAudioOptions {
   type: VaicToBotMessageName | BotToVaicMessageName;
   conversationId?: string;

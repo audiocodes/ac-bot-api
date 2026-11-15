@@ -80,4 +80,48 @@ api.on('conversation', (conversation: BotConversationWebSocket, { initiateMessag
 
 ```
 
+## Playing audio
+
+`playAudio(stream, options)` streams audio to the platform: it sends `playStream.start`, a
+`playStream.chunk` per chunk of the `Readable`, and `playStream.stop` when the stream ends.
+
+It returns a `PlayStreamHandle`:
+
+```typescript
+const handle = botConversation.playAudio(audioStream, {
+  targetPlayer: 'agent',
+  activityParams: { overrideTurnId: turnId }
+});
+
+console.info(`playing on stream ${handle.streamId}`);
+
+// Set before the stream ends - the parameters are read when the stream emits 'end',
+// not when the bot calls end(), so they may be updated while the audio is still playing.
+handle.setStopParams({ altText: synthesizedText, overrideTurnId: turnId });
+audioStream.end();
+```
+
+- `handle.streamId` is the id used in every message of this stream.
+- `handle.setStopParams({ altText, overrideTurnId })` sets the parameters sent with
+  `playStream.stop`. The last call wins; the values are read when the stream ends, so a bot
+  that only knows the full text once synthesis finishes can set them at that point.
+- `overrideTurnId` on `playStream.start` goes in `options.activityParams`, like any other
+  activity parameter. On `playStream.stop` it is a stop parameter of its own.
+- `altText` describes the played audio in the transcript - on the start message for text
+  known up front, on the stop message for text known only at the end. The platform uses the
+  stop `altText` only when the start message carried none, so pass it in one place, not both.
+
+## Sending speech results
+
+```typescript
+botConversation.sendHypothesis('Hello World', participant);
+botConversation.sendRecognition('Hello World.', 0.95, participant, { overrideTurnId: turnId });
+```
+
+- `overrideTurnId` attaches the recognition to a specific transcript turn. It is omitted
+  from the message when not given.
+- The text is sent as the caller wrote it. Since 0.14.0 `sendHypothesis` and
+  `sendRecognition` no longer lowercase it, so the transcript shows what was said the way
+  the STT wrote it, in the same case as its translation.
+
 See more detailed example in AudioCodes Bot samples [repository](https://github.com/ac-voice-ai/ac-api-samples)
