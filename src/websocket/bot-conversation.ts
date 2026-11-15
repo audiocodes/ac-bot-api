@@ -7,7 +7,10 @@ import {
   BotToVaicMessageName,
   MediaFormat,
   PlayAudioOptions,
+  PlayStreamHandle,
+  PlayStreamStopParams,
   ProtocolMessage,
+  RecognitionOptions,
   VaicToBotMessageName,
 } from './types.js';
 import ee2, { type Listener } from 'eventemitter2';
@@ -68,9 +71,10 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
     log(`[${this.conversationId}]`, ...args);
   }
 
-  playAudio(stream: Readable, options?: PlayAudioOptions) {
+  playAudio(stream: Readable, options?: PlayAudioOptions): PlayStreamHandle {
     const currentId = `play-${this.recordingSeq++}`;
     let streamEnded = false;
+    let stopParams: PlayStreamStopParams = {};
     this.send(BotToVaicMessageName.playStreamStart, { mediaFormat: this.mediaFormat, streamId: currentId, ...options })
       .then(() => {
         stream.on('data', (chunk: Buffer | string) => {
@@ -84,7 +88,9 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
           });
         });
         stream.on('end', () => {
-          this.send(BotToVaicMessageName.playStreamStop, { streamId: currentId }).catch(() => {
+          // The stop parameters are read here, when the stream ends, so the bot may set them
+          // at any time before that.
+          this.send(BotToVaicMessageName.playStreamStop, { ...stopParams, streamId: currentId }).catch(() => {
             streamEnded = true;
           });
           stream.on('error', (error: Error) => {
@@ -94,6 +100,12 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
         });
       })
       .catch(() => {});
+    return {
+      streamId: currentId,
+      setStopParams(params: PlayStreamStopParams) {
+        stopParams = params;
+      }
+    };
   }
 
   close(msgJson?: ProtocolMessage) {
@@ -194,18 +206,21 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
     return this.send(BotToVaicMessageName.userStreamSpeechHypothesis, {
       participant,
       alternatives: [{
-        text: text.toLowerCase()
+        text
       }]
     });
   }
 
-  sendRecognition(text: string, confidence: number, participant?: string) {
+  // eslint-disable-next-line max-params
+  sendRecognition(text: string, confidence: number, participant?: string, options?: RecognitionOptions) {
+    const overrideTurnId = options?.overrideTurnId;
     return this.send(BotToVaicMessageName.userStreamSpeechRecognition, {
       participant,
       alternatives: [{
-        text: text.toLowerCase(),
+        text,
         confidence
-      }]
+      }],
+      ...overrideTurnId !== undefined && { overrideTurnId, activityParams: { overrideTurnId } }
     });
   }
 
