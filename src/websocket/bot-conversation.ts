@@ -2,7 +2,9 @@ import debug from 'debug';
 import { promisify } from 'util';
 import WebSocket from 'ws';
 import {
+  ActivityParams,
   BotActivity,
+  BotActivityEventName,
   BotActivityType,
   BotToVaicMessageName,
   MediaFormat,
@@ -74,7 +76,22 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
   playAudio(stream: Readable, options?: PlayAudioOptions): PlayStreamHandle {
     const currentId = `play-${this.recordingSeq++}`;
     let streamEnded = false;
+    let stopSent = false;
     let stopParams: PlayStreamStopParams = {};
+    // Sent once, on 'end' or on 'error', with the stop parameters as they are then
+    const sendStop = () => {
+      if (stopSent || this.ended)
+        return;
+      stopSent = true;
+      this.send(BotToVaicMessageName.playStreamStop, { ...stopParams, streamId: currentId }).catch(() => {});
+    };
+    // Listened to from the start, so an error is never unhandled. An errored stream emits no 'end': its stop is sent here,
+    // after the start, as messages go out in the order they are sent.
+    stream.on('error', (error: Error) => {
+      streamEnded = true;
+      this.#log('Error sending audio stream:', error);
+      sendStop();
+    });
     this.send(BotToVaicMessageName.playStreamStart, { mediaFormat: this.mediaFormat, streamId: currentId, ...options })
       .then(() => {
         stream.on('data', (chunk: Buffer | string) => {
@@ -87,17 +104,8 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
             streamEnded = true;
           });
         });
-        stream.on('end', () => {
-          // The stop parameters are read here, when the stream ends, so the bot may set them
-          // at any time before that.
-          this.send(BotToVaicMessageName.playStreamStop, { ...stopParams, streamId: currentId }).catch(() => {
-            streamEnded = true;
-          });
-          stream.on('error', (error: Error) => {
-            streamEnded = true;
-            this.#log('Error sending audio stream:', error);
-          });
-        });
+        // The stop parameters are read when the stream ends, so the bot may set them at any time before that
+        stream.on('end', sendStop);
       })
       .catch(() => {});
     return {
@@ -228,11 +236,19 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
     return this.send(BotToVaicMessageName.userStreamSpeechCommitted, { participant });
   }
 
-  playTextMessage(text: string, params?: Record<string, unknown>) {
+  playTextMessage(text: string, params?: ActivityParams) {
     return this.sendActivity({
       type: BotActivityType.message,
       text,
       activityParams: params
+    });
+  }
+
+  playUrl(url: string, params?: ActivityParams) {
+    return this.sendActivity({
+      type: BotActivityType.event,
+      name: BotActivityEventName.playUrl,
+      activityParams: { playUrlUrl: url, ...params }
     });
   }
 

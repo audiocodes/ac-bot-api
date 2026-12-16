@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0
+
+### Added
+
+- `ActivityParams` type, with `overrideTurnId`, for the `activityParams` of activities and of
+  `playAudio` options. Any other key is still accepted.
+- `playUrl(url, params?)` sends a `playUrl` event, with `playUrlUrl` set to `url`.
+- `playTextMessage` takes `ActivityParams`, so `overrideTurnId` on a message is typed.
+
+### Fixed
+
+- `playAudio` listens for the stream's `error` from the start. An error used to be unhandled
+  until the stream ended, and an errored stream sent no `playStream.stop`. It now sends one,
+  with the stop parameters, and never more than one.
+
 ## 0.14.0
 
 ### Breaking

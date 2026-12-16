@@ -25,8 +25,14 @@ export enum BotActivityEventName {
   expectAnotherBotMessage = 'expectAnotherBotMessage',
   sendDtmf = 'sendDtmf',
 }
+export interface ActivityParams {
+  /** Ties the activity's transcript line to this turn, instead of the current one. */
+  overrideTurnId?: string;
+  [key: string]: unknown;
+}
+
 export interface BaseActivity {
-  activityParams?: Record<string, unknown>;
+  activityParams?: ActivityParams;
   sessionParams?: Record<string, unknown>;
   parameters?: Record<string, unknown>;
   value?: unknown;
@@ -87,7 +93,7 @@ export enum MediaFormat {
 
 export interface PlayAudioOptions {
   altText?: string;
-  activityParams?: Record<string, unknown>;
+  activityParams?: ActivityParams;
   mediaFormat?: MediaFormat;
   targetPlayer?: string;
 }
