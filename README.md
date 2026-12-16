@@ -111,6 +111,22 @@ audioStream.end();
   known up front, on the stop message for text known only at the end. The platform uses the
   stop `altText` only when the start message carried none, so pass it in one place, not both.
 
+- `playStream.stop` is sent once, when the stream emits `end` or `error`, with the stop
+  parameters set by then. An errored stream thus still gets its `altText` and `overrideTurnId`
+  to the transcript.
+
+## Playing text and URLs
+
+```typescript
+botConversation.playTextMessage('Your flight is at 10:30', { overrideTurnId: turnId });
+botConversation.playUrl('https://example.com/prompt.wav', { overrideTurnId: turnId, playUrlAltText: 'Welcome' });
+```
+
+- The second argument is the activity's `activityParams` (type `ActivityParams`).
+  `overrideTurnId` ties the transcript line to that turn instead of the current one.
+- `playUrl(url, params)` sends a `playUrl` event with `playUrlUrl` set to `url`; other
+  parameters such as `playUrlAltText` and `playUrlMediaFormat` go in `params`.
+
 ## Sending speech results
 
 ```typescript
