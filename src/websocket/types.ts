@@ -68,6 +68,7 @@ export enum VaicToBotMessageName {
   userStreamStart = 'userStream.start',
   userStreamChunk = 'userStream.chunk',
   userStreamStop = 'userStream.stop',
+  userStreamSpeechTurnEndDetected = 'userStream.speech.turnEndDetected',
 }
 
 export enum BotToVaicMessageName {
@@ -111,6 +112,14 @@ export interface PlayStreamHandle {
 
 export interface RecognitionOptions {
   overrideTurnId?: string;
+  /** When the speech started, as an ISO time in UTC, e.g. `2026-12-23T15:56:13.277Z`. */
+  speechStartTime?: string;
+}
+
+export interface TurnEndDetectedEvent {
+  participant?: string;
+  /** Why VAIC ended the turn, e.g. `hypothesisTimeout`. */
+  reason?: string;
 }
 
 export interface ProtocolMessage extends PlayAudioOptions {
@@ -122,5 +131,6 @@ export interface ProtocolMessage extends PlayAudioOptions {
   participant?: string;
   activities?: BotActivity[];
   audioChunk?: string;
+  reason?: string;
   [key: string]: unknown;
 }

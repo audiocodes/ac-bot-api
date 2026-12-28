@@ -20,6 +20,7 @@ The `BotConversationWebSocket` emits the following events:
 
 - **`conversation.start`**: Emitted when a session is initiated.
 - **`userStream`**: Emitted when a user stream starts, providing the audio stream and message details.
+- **`turnEndDetected`**: Emitted when VAIC detects the end of a speaker's turn, with its `participant` and `reason`.
 - **`activity`**: Emitted when an activity is received.
 - **`end`**: Emitted when the conversation ends.
 - **`error`**: Emitted when an error occurs during message sending.
@@ -131,11 +132,17 @@ botConversation.playUrl('https://example.com/prompt.wav', { overrideTurnId: turn
 
 ```typescript
 botConversation.sendHypothesis('Hello World', participant);
-botConversation.sendRecognition('Hello World.', 0.95, participant, { overrideTurnId: turnId });
+botConversation.sendRecognition('Hello World.', 0.95, participant, {
+  overrideTurnId: turnId,
+  speechStartTime: '2026-12-23T15:56:13.277Z'
+});
 ```
 
 - `overrideTurnId` attaches the recognition to a specific transcript turn. It is omitted
   from the message when not given.
+- `speechStartTime` is when the speech started, as an ISO time in UTC (`date.toISOString()`).
+  It is omitted from the message when not given. It needs a VAIC version that supports it to
+  affect the transcript.
 - The text is sent as the caller wrote it. Since 0.14.0 `sendHypothesis` and
   `sendRecognition` no longer lowercase it, so the transcript shows what was said the way
   the STT wrote it, in the same case as its translation.

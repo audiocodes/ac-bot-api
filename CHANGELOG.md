@@ -8,6 +8,11 @@
   `playAudio` options. Any other key is still accepted.
 - `playUrl(url, params?)` sends a `playUrl` event, with `playUrlUrl` set to `url`.
 - `playTextMessage` takes `ActivityParams`, so `overrideTurnId` on a message is typed.
+- `RecognitionOptions` has `speechStartTime`, an ISO time in UTC, sent on
+  `userStream.speech.recognition` when set.
+- `turnEndDetected` event, with `{ participant, reason }`, emitted on
+  `userStream.speech.turnEndDetected`. The message used to be dropped as unknown.
+- New exported type: `TurnEndDetectedEvent`.
 
 ### Fixed
 

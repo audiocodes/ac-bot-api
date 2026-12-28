@@ -13,6 +13,7 @@ import {
   PlayStreamStopParams,
   ProtocolMessage,
   RecognitionOptions,
+  TurnEndDetectedEvent,
   VaicToBotMessageName,
 } from './types.js';
 import ee2, { type Listener } from 'eventemitter2';
@@ -34,6 +35,7 @@ function redactMessage(message: ProtocolMessage) {
 declare interface BotConversationEvents {
   on(event: 'conversation.start', listener: (message: ProtocolMessage) => Promise<void>): this | Listener;
   on(event: 'userStream', listener: (stream: PassThrough, options: { message: ProtocolMessage; }) => void): this | Listener;
+  on(event: 'turnEndDetected', listener: (event: TurnEndDetectedEvent) => void): this | Listener;
   on(event: 'activity', listener: (activity: BotActivity) => void): this | Listener;
   on(event: 'end', listener: (message?: ProtocolMessage) => void): this | Listener;
   on(event: 'error', listener: (error: Error) => void): this | Listener;
@@ -172,6 +174,9 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
         await this.send(BotToVaicMessageName.userStreamStopped, { participant: msgJson.participant });
         this.userAudio.delete(msgJson.participant);
         break;
+      case VaicToBotMessageName.userStreamSpeechTurnEndDetected:
+        this.emit('turnEndDetected', { participant: msgJson.participant, reason: msgJson.reason });
+        break;
       case VaicToBotMessageName.activities:
         for (const activity of msgJson.activities!)
           this.handleActivity(activity);
@@ -221,14 +226,15 @@ export class BotConversationWebSocket extends EventEmitter2 implements BotConver
 
   // eslint-disable-next-line max-params
   sendRecognition(text: string, confidence: number, participant?: string, options?: RecognitionOptions) {
-    const overrideTurnId = options?.overrideTurnId;
+    const { overrideTurnId, speechStartTime } = options ?? {};
     return this.send(BotToVaicMessageName.userStreamSpeechRecognition, {
       participant,
       alternatives: [{
         text,
         confidence
       }],
-      ...overrideTurnId !== undefined && { overrideTurnId, activityParams: { overrideTurnId } }
+      ...overrideTurnId !== undefined && { overrideTurnId, activityParams: { overrideTurnId } },
+      ...speechStartTime !== undefined && { speechStartTime }
     });
   }
 
